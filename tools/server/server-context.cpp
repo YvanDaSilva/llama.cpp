@@ -5335,7 +5335,6 @@ server_context_meta server_context::get_meta() const {
 
         /* model_vocab_type        */ llama_vocab_type(impl->vocab),
         /* model_vocab_n_tokens    */ llama_vocab_n_tokens(impl->vocab),
-        /* model_n_ctx_train       */ llama_model_n_ctx_train(impl->model_tgt),
         /* model_n_embd_inp        */ llama_model_n_embd(impl->model_tgt),
         /* model_n_params          */ llama_model_n_params(impl->model_tgt),
         /* model_size              */ llama_model_size(impl->model_tgt),
@@ -5700,7 +5699,6 @@ static json get_res_model_info(const server_context_meta & meta) {
             {"vocab_type",  meta.model_vocab_type},
             {"n_vocab",     meta.model_vocab_n_tokens},
             {"n_ctx",       meta.slot_n_ctx},
-            {"n_ctx_train", meta.model_n_ctx_train},
             {"n_embd",      meta.model_n_embd_inp},
             {"n_params",    meta.model_n_params},
             {"size",        meta.model_size},

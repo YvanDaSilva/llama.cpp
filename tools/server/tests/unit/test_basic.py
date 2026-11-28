@@ -72,6 +72,10 @@ def test_server_models():
     assert res.status_code == 200
     assert len(res.body["data"]) == 1
     assert res.body["data"][0]["id"] == server.model_alias
+    # the listing never advertises a trained context window
+    model = res.body["data"][0]
+    assert "max_context_length" not in model
+    assert "n_ctx_train" not in model["meta"]
 
 
 def test_server_slots():

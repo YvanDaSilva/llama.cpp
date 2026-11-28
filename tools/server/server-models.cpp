@@ -352,7 +352,6 @@ void server_model_meta::update_args(common_preset_context & ctx_preset, std::str
 void server_model_meta::update_caps(const common_params & base) {
     // reset to the default so a failed refresh cannot keep old values
     architecture = server_model_architecture_json(false, false, false, {"text"});
-    n_ctx_train  = 0;
 
     // resolve the model file offline; do not download
     common_params params;
@@ -392,14 +391,13 @@ void server_model_meta::update_caps(const common_params & base) {
         // keep the output modalities from the GGUF metadata
     }
 
-    // read the output modalities and the trained context from the GGUF metadata
+    // read the output modalities from the GGUF metadata
     std::vector<std::string> output_modalities = {"text"};
     if (!params.model.path.empty()) {
         const common_gguf_info info = common_get_gguf_info(params.model.path);
         // same rule as mtmd_helper_get_capabilities()
         const bool can_chat = !gen_audio || info.has_chat_tmpl;
         output_modalities = server_model_output_modalities(info.decision_type, can_chat, gen_audio);
-        n_ctx_train       = info.n_ctx_train;
     }
 
     // offline discovery cannot see video; a loaded model reports it
@@ -2094,8 +2092,9 @@ static std::optional<server_model_meta> resolve_child_for_conv(
 }
 
 // The context window a client may fill. The preset is the source of truth for a model
-// that is not loaded yet, which is the common case; a loaded instance is consulted next
-// and the trained window is only a last resort.
+// that is not loaded yet, which is the common case, and a loaded instance is consulted
+// next. The trained window is never published: it stays internal, so no client can size
+// a request past what is served. 0 means the window is unknown and the field is omitted.
 static int64_t server_model_served_n_ctx(const server_model_meta & meta) {
     std::string value;
     if (meta.preset.get_option(COMMON_ARG_CTX_SIZE, value)) {
@@ -2117,7 +2116,7 @@ static int64_t server_model_served_n_ctx(const server_model_meta & meta) {
             }
         }
     }
-    return meta.n_ctx_train;
+    return 0;
 }
 
 void server_models_routes::init_routes() {
@@ -2287,10 +2286,8 @@ void server_models_routes::init_routes() {
                 // TODO: add other fields from the GGUF metadata
             };
 
-            if (meta.n_ctx_train > 0) {
-                model_info["max_context_length"] = meta.n_ctx_train;
-            }
-
+            // the served window is the only context number a client gets: the trained
+            // window is never advertised
             const int64_t n_ctx_served = server_model_served_n_ctx(meta);
             if (n_ctx_served > 0) {
                 model_info["context_length"] = n_ctx_served;

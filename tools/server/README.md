@@ -1417,7 +1417,7 @@ Example:
             "meta": {
                 "vocab_type": 2,
                 "n_vocab": 128256,
-                "n_ctx_train": 131072,
+                "n_ctx": 131072,
                 "n_embd": 4096,
                 "n_params": 8030261312,
                 "size": 4912898304

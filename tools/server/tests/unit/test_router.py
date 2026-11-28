@@ -555,6 +555,48 @@ def test_router_dedup_cache_models():
         os.remove(preset_path)
 
 
+def test_router_models_publish_served_context_only():
+    """GET /models publishes the served window and no trained context, before and after a load"""
+    global server
+
+    preset_path = os.path.join(TMP_DIR, "test_served_ctx.ini")
+    served_ctx = 256
+
+    with open(preset_path, "w") as f:
+        f.write(
+            "[model-ctx]\n"
+            "hf-repo = ggml-org-dev/test-model-stories260K\n"
+            f"c = {served_ctx}\n"
+        )
+
+    server.models_preset = preset_path
+    server.n_ctx = served_ctx
+    server.start()
+
+    def check_listing(stage: str) -> None:
+        res = server.make_request("GET", "/models")
+        assert res.status_code == 200
+        entries = {item["id"]: item for item in res.body.get("data", [])}
+        assert "model-ctx" in entries
+        entry = entries["model-ctx"]
+        assert entry["context_length"] == served_ctx, f"{stage}: context_length must be the served window"
+        assert "max_context_length" not in entry, f"{stage}: the trained window must not be published"
+        assert "n_ctx_train" not in entry.get("meta", {}), f"{stage}: meta must not carry the trained window"
+
+    try:
+        check_listing("not loaded")
+
+        # loading the model makes the child report its own meta, which must not carry the trained window either
+        res = server.make_request("POST", "/tokenize", data={"model": "model-ctx", "content": "hello"})
+        assert res.status_code == 200
+
+        check_listing("loaded")
+        entry = {item["id"]: item for item in server.make_request("GET", "/models").body["data"]}["model-ctx"]
+        assert entry["meta"]["n_ctx"] == served_ctx
+    finally:
+        os.remove(preset_path)
+
+
 def test_router_remote_preset():
     global server
     server.model_hf_repo = "ggml-org-dev/test-preset-ci"
