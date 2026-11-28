@@ -1416,9 +1416,16 @@ void server_models::update_status(const std::string & name, const update_status_
         meta.exit_code   = args.exit_code;
         if (args.status == SERVER_MODEL_STATUS_UNLOADED) {
             stopping_models.erase(name);
+            // a stopped child no longer advertises anything
+            meta.chat_template_caps = json();
         }
         if (!args.loaded_info.is_null()) {
             meta.loaded_info = args.loaded_info;
+            // the caps travel with the ready report but belong to /props, not to the listing
+            if (meta.loaded_info.contains("chat_template_caps")) {
+                meta.chat_template_caps = meta.loaded_info.at("chat_template_caps");
+                meta.loaded_info.erase("chat_template_caps");
+            }
             // the child replaces both arrays in full; a bad or missing value changes nothing
             if (args.loaded_info.contains("architecture") && args.loaded_info.at("architecture").is_object()) {
                 const json & child_arch = args.loaded_info.at("architecture");
@@ -2150,6 +2157,19 @@ void server_models_routes::init_routes() {
             if (!params.server_connect_code.empty()) {
                 props["connect_code"] = params.server_connect_code;
             }
+            // relay what the chat template probe found in the running child. Several
+            // running children disagree, so only a single one answers unambiguously
+            json caps;
+            int n_caps = 0;
+            for (const auto & meta : models.get_all_meta()) {
+                if (meta.is_running() && meta.chat_template_caps.is_object() && !meta.chat_template_caps.empty()) {
+                    caps = meta.chat_template_caps;
+                    n_caps++;
+                }
+            }
+            if (n_caps == 1) {
+                props["chat_template_caps"] = caps;
+            }
             res_ok(res, props);
             return res;
         }
@@ -2291,6 +2311,14 @@ void server_models_routes::init_routes() {
             const int64_t n_ctx_served = server_model_served_n_ctx(meta);
             if (n_ctx_served > 0) {
                 model_info["context_length"] = n_ctx_served;
+            }
+
+            // what a generic client can ask this model for. A preset that is not loaded
+            // has no probe result, so its reasoning block is simply absent
+            model_info["supported_parameters"] = server_supported_parameters(meta.chat_template_caps);
+            const json reasoning = server_reasoning_capability(meta.chat_template_caps);
+            if (!reasoning.is_null()) {
+                model_info["reasoning"] = reasoning;
             }
 
             if (models.sched->memory_enabled()) {

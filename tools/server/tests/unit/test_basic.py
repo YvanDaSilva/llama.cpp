@@ -76,6 +76,18 @@ def test_server_models():
     model = res.body["data"][0]
     assert "max_context_length" not in model
     assert "n_ctx_train" not in model["meta"]
+    # the listing repeats the probe result of /props, with no level invented
+    caps = server.make_request("GET", "/props").body["chat_template_caps"]
+    levels = caps.get("reasoning_effort_levels", [])
+    assert isinstance(model["supported_parameters"], list)
+    assert ("reasoning" in model) == bool(levels)
+    assert ("reasoning_effort" in model["supported_parameters"]) == bool(levels)
+    if levels:
+        assert model["reasoning"] == {
+            "supported": True,
+            "levels": levels,
+            "rejects": caps.get("reasoning_effort_rejected", []),
+        }
 
 
 def test_server_slots():

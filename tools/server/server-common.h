@@ -97,6 +97,20 @@ struct server_grammar_trigger {
 
 json format_error_response(const std::string & message, const enum error_type type);
 
+//
+// model capabilities for generic clients
+//
+
+// the request fields this server honours, shaped as OpenRouter's supported_parameters.
+// `caps` is the chat_template_caps object of /props; the fields a template cannot take
+// (tools, a reasoning effort) are left out so a client does not offer them
+json server_supported_parameters(const json & caps);
+
+// the reasoning block of GET /v1/models, taken from the probe result. Null when the
+// template advertises no effort levels, so an unloaded preset reports nothing rather
+// than an invented list
+json server_reasoning_capability(const json & caps);
+
 // path of the running llama-server binary, used to spawn siblings. throws on failure
 std::filesystem::path get_server_exec_path();
 

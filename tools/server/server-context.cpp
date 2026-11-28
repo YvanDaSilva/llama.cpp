@@ -5683,7 +5683,7 @@ server_routes::server_routes(const common_params & params, server_context & ctx_
 static json get_res_model_info(const server_context_meta & meta) {
     // note: do NOT use ctx_server here, otherwise it's not possible to use this during sleep
 
-    return {
+    json info = {
         {"id",       meta.model_name},
         {"aliases",  meta.model_aliases},
         {"tags",     meta.model_tags},
@@ -5705,6 +5705,16 @@ static json get_res_model_info(const server_context_meta & meta) {
             {"ftype",       meta.model_ftype},
         }},
     };
+
+    // what the chat template probe found, in a shape a generic client reads without
+    // knowing llama.cpp. The reasoning block is only present when the template named
+    // its levels: there is no placeholder to mistake for a result
+    info["supported_parameters"] = server_supported_parameters(meta.chat_template_caps);
+    const json reasoning = server_reasoning_capability(meta.chat_template_caps);
+    if (!reasoning.is_null()) {
+        info["reasoning"] = reasoning;
+    }
+    return info;
 }
 
 static json get_res_models(const server_context_meta & meta) {
@@ -5797,6 +5807,10 @@ static json get_res_props(const server_context_meta & meta, const common_params 
 
 json server_routes::get_model_info() const {
     return get_res_model_info(*meta);
+}
+
+json server_routes::get_chat_template_caps() const {
+    return meta->chat_template_caps;
 }
 
 // body of /tts and /v1/audio/speech; multipart form fields arrive as strings, the numeric and boolean params get their types back

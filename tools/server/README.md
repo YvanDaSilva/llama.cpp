@@ -1399,6 +1399,13 @@ The router returns the same `architecture` object in [`GET /models`](#get-models
 
 By default, model `id` field is the path to model file, specified via `-m`. You can set a custom value for model `id` field via `--alias` argument. For example, `--alias gpt-4o-mini`.
 
+Each object also carries what the chat template probe found, so a client that knows only the OpenAI schema can see it:
+
+- `supported_parameters` is an array in the OpenRouter sense: the request fields this server honours. `tools` and `tool_choice` appear only when the template can call tools, and `reasoning_effort` and `reasoning` only when the template renders reasoning effort levels.
+- `reasoning` is `{"supported": true, "levels": [...], "rejects": [...]}`, the same values as `chat_template_caps` in [`GET /props`](#get-props-get-server-global-properties). `levels` is ordered from lowest to highest. An effort outside `levels` is answered with a 400 that names them.
+
+The reasoning object is absent for a model whose template names no level, which includes a router preset that is not loaded yet: there is no probe result to publish, and no placeholder is sent.
+
 Example:
 
 ```json
@@ -2213,6 +2220,8 @@ For **GET** endpoints (`/props`, `/metrics`, etc.) The router uses the `model` q
 ```
 GET /props?model=ggml-org%2Fgemma-3-4b-it-GGUF%3AQ4_K_M
 ```
+
+A plain `GET /props` on the router relays `chat_template_caps` from the loaded child when exactly one model is running. With several models the router reports none, because they can differ; ask with `?model=` for a specific one.
 
 For the **WebSocket** endpoint (`/v1/realtime`) The router also uses the `model` query parameter.
 

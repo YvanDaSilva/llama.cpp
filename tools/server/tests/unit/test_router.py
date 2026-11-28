@@ -555,6 +555,57 @@ def test_router_dedup_cache_models():
         os.remove(preset_path)
 
 
+def test_router_relays_reasoning_caps():
+    """the router relays the loaded child's probe result and invents nothing for an unloaded preset"""
+    global server
+
+    preset_path = os.path.join(TMP_DIR, "test_reasoning_caps.ini")
+    template = os.path.abspath(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "models", "templates", "IFM-K2-Horizon.jinja"))
+
+    with open(preset_path, "w") as f:
+        f.write(
+            "[model-reasoning]\n"
+            "hf-repo = ggml-org-dev/test-model-stories260K\n"
+            f"chat-template-file = {template}\n"
+        )
+
+    server.models_preset = preset_path
+    server.jinja = True # the base params win over the preset, and the template needs jinja
+    server.start()
+
+    def entry() -> dict:
+        res = server.make_request("GET", "/models")
+        assert res.status_code == 200
+        return {item["id"]: item for item in res.body["data"]}["model-reasoning"]
+
+    try:
+        # a preset that is not loaded has no probe result: the block is absent, not empty
+        before = entry()
+        assert "supported_parameters" in before
+        assert "reasoning" not in before
+        assert "reasoning_effort" not in before["supported_parameters"]
+
+        _load_model_and_wait("model-reasoning")
+
+        caps = server.make_request("GET", "/props").body.get("chat_template_caps", {})
+        levels = caps.get("reasoning_effort_levels", [])
+        assert levels, "the router /props must relay the child's caps"
+
+        loaded = entry()
+        assert loaded["reasoning"] == {
+            "supported": True,
+            "levels": levels,
+            "rejects": caps.get("reasoning_effort_rejected", []),
+        }
+        assert "reasoning_effort" in loaded["supported_parameters"]
+        assert "reasoning" in loaded["supported_parameters"]
+        assert "max_context_length" not in loaded
+        assert "n_ctx_train" not in loaded.get("meta", {})
+    finally:
+        os.remove(preset_path)
+
+
 def test_router_models_publish_served_context_only():
     """GET /models publishes the served window and no trained context, before and after a load"""
     global server

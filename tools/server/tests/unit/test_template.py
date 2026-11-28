@@ -43,6 +43,32 @@ def test_reasoning_effort_rejected_by_template():
     assert res.status_code == 200, res.body
 
 
+def test_reasoning_effort_unknown_is_refused_with_levels():
+    """an effort the probe never found is a 400 that names the accepted levels, never a 500"""
+    global server
+    server.jinja = True
+    server.chat_template_file = '../../../models/templates/IFM-K2-Horizon.jinja'
+    server.start()
+
+    levels = server.make_request("GET", "/props").body["chat_template_caps"]["reasoning_effort_levels"]
+    assert levels, "the template must advertise its reasoning effort levels"
+    assert "ultra" not in levels
+
+    messages = [{"role": "user", "content": "Hello"}]
+    res = server.make_request("POST", "/chat/completions/input_tokens", data={"messages": messages, "reasoning_effort": "ultra"})
+    assert res.status_code == 400, res.body
+    message = res.body["error"]["message"]
+    for level in levels:
+        assert level in message, f"the 400 must name {level}: {message}"
+
+    for level in levels:
+        res = server.make_request("POST", "/chat/completions/input_tokens", data={"messages": messages, "reasoning_effort": level})
+        assert res.status_code == 200, f"{level}: {res.body}"
+
+    res = server.make_request("POST", "/chat/completions/input_tokens", data={"messages": messages, "reasoning_effort": "none"})
+    assert res.status_code == 200, res.body
+
+
 @pytest.mark.parametrize("tools", [None, [], [TEST_TOOL]])
 @pytest.mark.parametrize("template_name,reasoning,expected_end", [
     ("deepseek-ai-DeepSeek-R1-Distill-Qwen-32B",  "on", "<think>\n"),

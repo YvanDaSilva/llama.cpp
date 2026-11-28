@@ -141,6 +141,71 @@ json format_error_response(const std::string & message, const enum error_type ty
 }
 
 //
+// model capabilities for generic clients
+//
+
+static bool caps_flag(const json & caps, const char * key) {
+    return caps.is_object() && caps.contains(key) && caps.at(key).is_boolean() && caps.at(key).get<bool>();
+}
+
+static std::vector<std::string> caps_strings(const json & caps, const char * key) {
+    std::vector<std::string> out;
+    if (!caps.is_object() || !caps.contains(key) || !caps.at(key).is_array()) {
+        return out;
+    }
+    for (const auto & v : caps.at(key)) {
+        if (v.is_string()) {
+            out.push_back(v.get<std::string>());
+        }
+    }
+    return out;
+}
+
+json server_reasoning_capability(const json & caps) {
+    if (!caps_flag(caps, "supports_reasoning_effort")) {
+        return json();
+    }
+    const std::vector<std::string> levels  = caps_strings(caps, "reasoning_effort_levels");
+    const std::vector<std::string> rejects = caps_strings(caps, "reasoning_effort_rejected");
+    if (levels.empty()) {
+        // a template can claim the capability without naming a level; that is no probe
+        // result a client can act on, so report nothing
+        return json();
+    }
+    return json {
+        {"supported", true},
+        {"levels",    levels},
+        {"rejects",   rejects},
+    };
+}
+
+json server_supported_parameters(const json & caps) {
+    // the fields the sampling and request path already honours for any template
+    static const char * base[] = {
+        "max_tokens", "temperature", "top_p", "top_k", "min_p", "stop", "seed",
+        "presence_penalty", "frequency_penalty", "repeat_penalty", "logit_bias",
+        "logprobs", "top_logprobs", "response_format", "json_schema", "grammar",
+        "chat_template_kwargs", "reasoning_budget_tokens",
+    };
+    json params = json::array();
+    for (const char * name : base) {
+        params.push_back(name);
+    }
+    if (caps_flag(caps, "supports_tools")) {
+        params.push_back("tools");
+        params.push_back("tool_choice");
+    }
+    if (caps_flag(caps, "supports_parallel_tool_calls")) {
+        params.push_back("parallel_tool_calls");
+    }
+    if (!server_reasoning_capability(caps).is_null()) {
+        params.push_back("reasoning_effort");
+        params.push_back("reasoning");
+    }
+    return params;
+}
+
+//
 // server_slot_stats
 //
 
@@ -1653,7 +1718,11 @@ json oaicompat_chat_params_parse(
             }
         } else if (!reasoning_effort.empty()) {
             const auto rejected = caps.at("reasoning_effort_rejected").get<std::vector<std::string>>();
-            if (std::find(rejected.begin(), rejected.end(), reasoning_effort) != rejected.end()) {
+            const auto known    = std::find(levels.begin(), levels.end(), reasoning_effort) != levels.end();
+            // a level the template does not know would reach the template and raise a 500,
+            // so refuse it here with the accepted set. A template that names no level is
+            // left as it was: it does not read the value at all
+            if (!known && (!levels.empty() || std::find(rejected.begin(), rejected.end(), reasoning_effort) != rejected.end())) {
                 throw std::invalid_argument("reasoning_effort \"" + reasoning_effort + "\" is not supported by the chat template, supported levels: " + string_join(levels, ", "));
             }
             inputs.chat_template_kwargs["reasoning_effort"] = json(reasoning_effort).dump();

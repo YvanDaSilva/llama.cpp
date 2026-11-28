@@ -796,6 +796,8 @@ static int server_run_instance(common_params & params, server_role & role, commo
         if (!memory.is_null()) {
             info["memory"] = memory;
         }
+        // the router keeps this apart from the model listing and relays it in its own /props
+        info["chat_template_caps"] = routes.get_chat_template_caps();
         role.notify_to_router(server_state_to_str(SERVER_STATE_READY), info);
     }
 
