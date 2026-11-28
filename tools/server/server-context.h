@@ -145,6 +145,8 @@ struct server_routes {
 
     // to be used in router mode
     json get_model_info() const;
+    // the chat template caps of the loaded model, for the router to relay in its own /props
+    json get_chat_template_caps() const;
 
 private:
     std::unique_ptr<server_res_generator> handle_completions_impl(
