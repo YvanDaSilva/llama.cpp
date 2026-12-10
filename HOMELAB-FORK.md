@@ -79,6 +79,27 @@ resync. Status as of 2026-12-05:
 | 27342 | DFlash2 support | **merged upstream** (#27816); our copy retired with the 2026-12-05 resync |
 | 18626 | RPC event and async backend APIs | **merged upstream**; our cherry-pick retired with the 2026-11 resync |
 
+Carried 2026-12-10 for the Qwen4-35B-A3B run (all still open upstream, all
+picked with `-x`, all compile-verified: 46 markers, Metal+RPC build locally,
+Vulkan+RPC build on neptune):
+
+| PR | what it does |
+|---|---|
+| 33527 | rpc-server expert cache for MoE experts in CPU memory (the RPC-side version of the retired fork feature) |
+| 34153 | scalar flash_attn for discrete AMD RDNA |
+| 34011 | vulkan: reuse recorded command buffers for repeated graphs |
+
+Evaluated and deliberately not carried on 2026-12-10:
+
+- 32395/32529/32919 (cm1 int8 MMQ AMD compiler gap, 3-part series): part 1
+  conflicts in 34 hunks against the newer cm1 shaders; the series is k-quant
+  prompt-processing tuning, not the i-quant builds we run. Revisit when the
+  author rebases.
+- 28117 (draft KV cache placement): already carried since 2026-08-31.
+- The Qwen4 GGUFs themselves (ISTA-DASLab GSQ-RCO builds) need no fork work:
+  the header says `qwen4exp` (#33626 is in), every quant type in the
+  allocations has Vulkan pipelines, and `--ple` handles the n-gram table.
+
 Deliberately skipped: 27140 and 27368 (CUDA only), 22970 (vulkan K-quant
 matmul, unmergeable), 25051 (vulkan tensor parallelism, experimental and
 intra-node only, we keep the RPC layer split), 22569 (paged KV draft), 21097
