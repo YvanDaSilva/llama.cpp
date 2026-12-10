@@ -85,7 +85,7 @@ Vulkan+RPC build on neptune):
 
 | PR | what it does |
 |---|---|
-| 33527 | rpc-server expert cache for MoE experts in CPU memory (the RPC-side version of the retired fork feature) |
+| 33527 | rpc-server expert cache for MoE experts in CPU memory (the RPC-side version of the retired fork feature). Carried with a fork patch: `vendors/hip.h` was missing the `cudaHostAllocDefault` mapping, so the ROCm build failed to compile |
 | 34153 | scalar flash_attn for discrete AMD RDNA |
 | 34011 | vulkan: reuse recorded command buffers for repeated graphs |
 
