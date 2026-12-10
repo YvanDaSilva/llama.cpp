@@ -63,7 +63,6 @@ _check() {
 
 # build files
 check src/CMakeLists.txt 'llama-rollback-telescope\.cpp' 1 'telescope engine in libllama'
-check src/CMakeLists.txt 'llama-moecache\.cpp' 1 'expert cache in libllama'
 check tests/CMakeLists.txt 'test-speculative-adaptive\.cpp' 1 'adaptive MTP test built'
 
 # ggml rpc
@@ -71,7 +70,7 @@ check ggml/src/ggml-rpc/transport.cpp 'getaddrinfo' 2 'IPv4+IPv6 transport'
 check ggml/src/ggml-rpc/transport.cpp 'IPV6_V6ONLY' 1 'dual-stack server socket'
 check ggml/src/ggml-rpc/transport.cpp 'GGML_RPC_CONNECT_TIMEOUT_MS' 1 'per-attempt connect timeout'
 check ggml/src/ggml-rpc/ggml-rpc.cpp 'GGML_RPC_RETRY' 4 'worker boot retry'
-check ggml/src/ggml-rpc/ggml-rpc.cpp 'RPC_CMD_GET_ALLOC_SIZE' 4 'alloc size response cache (upstream added a call site)'
+check_min ggml/src/ggml-rpc/ggml-rpc.cpp 'RPC_CMD_GET_ALLOC_SIZE' 4 'alloc size response cache (upstream adds call sites)'
 check ggml/src/ggml-rpc/ggml-rpc.cpp 'malformed (SET|GET)_ROWS' 2 'graph bounds validation'
 check tools/rpc/rpc-server.cpp 'host\.find' 1 'bracketed IPv6 endpoint'
 check src/llama-model-loader.cpp 'ggml_rpc_load_threads' 2 'parallel cache hashing'
@@ -87,8 +86,6 @@ check ggml/src/ggml-vulkan/ggml-vulkan.cpp 'MMVQ_MAX_DECODE_LIKE_N' 2 'spec step
 check ggml/src/ggml-alloc.c 'max_size' 12 'view init after max_size split (upstream alloc rewrite)'
 check ggml/src/ggml-alloc.c 'ggml_backend_view_init' 1 'view init in the plan path (superseded by upstream)'
 check tests/test-alloc.cpp 'test_view_init_after_max_size_split' 2 'max_size split regression test'
-check ggml/include/ggml-backend.h 'prefetch_experts_slots' 1 'expert prefetch API'
-check ggml/src/ggml-backend.cpp 'prefetch_experts_slots' 3 'expert prefetch impl'
 check ggml/src/ggml-backend-meta.cpp 'fingerprint' 5 'meta plan cache'
 check ggml/src/ggml-cuda/allreduce.cu 'ggml_cuda_ar_kernel_slot' 4 'chunked allreduce'
 
@@ -97,13 +94,11 @@ check src/llama-ext.h 'llama_graph_reserve' 2 'graph reserve API'
 check src/llama-context.cpp 'LLAMA_SCHED_POOL|LLAMA_META_MIRROR_OUTPUT' 4 'sched pool + mirrored output'
 check src/llama-model.cpp 'LLAMA_META_MIRROR_OUTPUT' 2 'mirrored output head'
 check src/llama-context.cpp 'const_cast' 2 '-Wcast-qual fix'
-check src/models/dflash.cpp 'DFLASH_SELECTOR' 2 'DFlash2 selector use sites'
+check_min src/models/dflash.cpp 'DFLASH_SELECTOR' 2 'DFlash2 selector use sites (upstream #27816 merged)'
 check src/models/dflash2.cpp 'DFLASH_SELECTOR' 3 'DFlash2 selector tensors created'
 check src/models/qwen35.cpp 'build_attn_mha' 1 'qwen35 MTP graph'
-check src/models/delta-net-base.cpp 'snapshot' 3 'conv-state snapshot fix (bound moved into upstream helper)'
-check src/llama-moecache.cpp 'llama_host_moe_cache' 5 'expert cache engine (renamed to coexist with upstream llama_moe_cache)'
+check_min src/models/delta-net-base.cpp 'snapshot' 1 'conv-state snapshots (upstream helper, tracks drift)'
 check src/llama-rollback-telescope.cpp 'telescope' 11 'telescope engine'
-check src/llama-model-loader.cpp 'expert|EXPERT' 7 'expert cache load hooks'
 
 # common
 check common/speculative.cpp 'mparams\.devices' 4 'draft device pin (params.devices repointed)'
@@ -113,8 +108,8 @@ check common/speculative.cpp 'LLAMA_SPEC_CHAIN' 3 'chained MTP draft'
 check common/speculative.cpp 'common_speculative_adaptive' 3 'adaptive draft depth'
 check common/speculative-adaptive.h 'common_speculative_adaptive' 1 'adaptive controller'
 check common/common.h 'COMMON_SPECULATIVE_TYPE_DRAFT_MTP_ADAPTIVE' 2 'adaptive type'
-check common/common.h 'prefetch_experts_slots' 1 'expert prefetch param'
-check common/arg.cpp 'prefetch-experts-slots' 1 'expert prefetch arg'
+# expert LRU cache and --prefetch-experts-slots retired 2026-12-05: upstream's
+# moe cache (--moe-cache-mib, docs/moe-cache.md) supersedes both
 check common/fit.cpp 'dmds_extra\[0\]\.mb\.model' 1 'fit draft reserve'
 check tests/test-arg-parser.cpp 'no_kv_offload' 2 'draft kv placement test'
 
