@@ -10,7 +10,6 @@
 #include "ngram-map.h"
 #include "ngram-mod.h"
 #include "sampling.h"
-#include "../src/llama-ext.h"
 #include "speculative-adaptive.h"
 
 #include <algorithm>
