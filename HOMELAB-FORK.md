@@ -19,24 +19,39 @@ plus a small set of our own patches. Fork commits are authored with the
 
 ## Branches
 
+Updated 2026-12-05. One unified line now; the old ones are retired.
+
 | branch | head | date | what it is |
 |---|---|---|---|
-| `master` | 4d19b28769 | 2026-08-26 | plain upstream mirror snapshot, no custom work |
-| `testing-20260820` | 9e7b3e7cf9 | 2026-08-31 | first testing line (early custom patches) |
-| `testing-rebase` | 1f846f8405 | 2026-08-26 | rebase line, head is the fit-reserve patch |
-| `testing-t3` | e93db8b548 | 2026-09-09 | **the line the cluster pins and builds** |
+| `master` | fast-forwarded to upstream master | 2026-12-05 | plain upstream mirror, no custom work |
+| `testing-t3-resync` | merge of upstream 40bf3642b into the resync line | 2026-12-05 | **the unified line the cluster pins and builds** |
 
-`t3-full` is **not** a branch. It appears only inside the message of merge
-commit `b4fd44c` ("Merge remote-tracking branch 'upstream/master' into
-t3-full"), which was the local working branch used for that upstream merge and
-was then pushed as `testing-t3`.
+Retired branches (their content is either in `testing-t3-resync`'s lineage or
+superseded; deleted 2026-12-05): `testing-20260820` and `testing-rebase` (the
+two original lines `testing-t3` was rebuilt from), `testing-t3` and `t3-full`
+(the Nov 18 merge line, identical tips; it held the expert cache and prefetch,
+see below), and `t3-merge` (working branch of that merge). The local branch
+`resync-2026-11-28` was the same commit as `testing-t3-resync` before this
+merge.
+
+History: `testing-t3` was a rebuilt line, `t3-full` was the working branch of
+its upstream merge and then pushed as `testing-t3` (the two names shared one
+tip, `bd4f6669e`). The 2026-11 resync rebased the patch set onto upstream
+`8e23278c7` (2026-11-27) as `testing-t3-resync`, squashing the fork work; the
+rebase never carried the expert cache and prefetch (see Retired features).
+Old commit ids such as the draft pin `0d1078370` and the fit reserve
+`1f846f8` are therefore not ancestors of the pinned rev; that is expected and
+does not mean the changes are missing.
 
 ## What our infrastructure pins
 
 - nix flake input `llama-cpp-fork`:
-  `git+https://github.com/YvanDaSilva/llama.cpp?ref=testing-t3&rev=e93db8b54844707fa6ccc2a281961cfbf23fe1ca`
-  with `flake = false`. `flake.lock` records `locked.ref = "testing-t3"`, the
-  same rev, revCount 10893.
+  `git+https://github.com/YvanDaSilva/llama.cpp?ref=testing-t3-resync` with
+  `flake = false`, pinned to the exact rev of the current tip in
+  `flake.lock` (`locked.ref = "testing-t3-resync"`). The rev is bumped on
+  every resync; the GitHub URL and the ref pin are deliberate. Remote builders
+  fetch the source over the network, and an unpinned ref hits the GitHub API
+  rate limit.
 - The package is built as `pkgs.llama-cpp.override { src = inputs.llama-cpp-fork, ... }`
   in `cfgs/services/local-ai.nix`, with the same Vulkan and RPC flags as the
   nixpkgs build, plus a postInstall that symlinks `llama-cli` to `llama`,
@@ -48,17 +63,21 @@ was then pushed as `testing-t3`.
 - The GitHub URL and the rev pin are deliberate. Remote builders fetch the
   source over the network, and an unpinned ref hits the GitHub API rate limit.
 
-## Upstream PRs carried (cherry-picked 2026-08-20)
+## Upstream PRs carried
 
-| PR | what it fixes |
-|---|---|
-| 26617 | rollback telescope for recurrent models (new files only) |
-| 26933 | RPC GET_ROWS out-of-bounds fix |
-| 26291 | RPC parallel tensor hashing |
-| 25666 | vulkan: MMVQ off for AMD speculative decode |
-| 27210 | adaptive MTP depth |
-| 27173 | draft performance +10% (conflict in `common/speculative.cpp`, resolved by keeping both blocks) |
-| 27342 | DFlash2 support |
+Cherry-picked 2026-08-20 onto the first testing line; re-applied on every
+resync. Status as of 2026-12-05:
+
+| PR | what it fixes | status |
+|---|---|---|
+| 26617 | rollback telescope for recurrent models (new files only) | still carried, not merged upstream |
+| 26933 | RPC GET_ROWS out-of-bounds fix | still carried, not merged upstream |
+| 26291 | RPC parallel tensor hashing | still carried, not merged upstream |
+| 25666 | vulkan: MMVQ off for AMD speculative decode | still carried, not merged upstream |
+| 27210 | adaptive MTP depth | still carried, not merged upstream |
+| 27173 | draft performance +10% (conflict in `common/speculative.cpp`, resolved by keeping both blocks) | still carried, not merged upstream |
+| 27342 | DFlash2 support | **merged upstream** (#27816); our copy retired with the 2026-12-05 resync |
+| 18626 | RPC event and async backend APIs | **merged upstream**; our cherry-pick retired with the 2026-11 resync |
 
 Deliberately skipped: 27140 and 27368 (CUDA only), 22970 (vulkan K-quant
 matmul, unmergeable), 25051 (vulkan tensor parallelism, experimental and
@@ -105,65 +124,77 @@ These are maintained by hand and must be re-checked after every upstream merge.
    reserves the draft file size plus a 1 GiB margin on the main device when the
    measure fails.
 
-## Deliberate upstream revert
+## Retired fork features
 
-`ac8c1c5` (2026-09-09) reverts upstream `cdfe700` "llama : add KV eviction
-telemetry, validation hardening, and a 15-case test suite". That removes the
-streaming eviction sink and recent-window plumbing, the telemetry structs, the
-`llama_model_attn_cache_evict_size` helper, and `tests/test-kv-evict.cpp`,
-roughly 1500 lines.
+The expert LRU cache (`src/llama-moecache.*`, GPU-resident LRU slots for
+host-offloaded expert weights) and `--prefetch-experts-slots` (lookahead H2D
+prefetch) were retired with the 2026-12-05 resync. Upstream's MoE cache
+(`src/llama-moe-cache.*`, `docs/moe-cache.md`, `--moe-cache-mib` and
+`--moe-cache-cpu-share`) supersedes both: it keeps the most-used host experts
+in device memory for small batches, adds an in-graph fast path on CUDA, a
+CPU-share mode, direct-I/O pipelined reads for models larger than RAM, and
+`scripts/moe-cache-tune.py`. The cache itself is backend-agnostic, so it runs
+on our Vulkan hosts; only the CUDA in-graph fast path is missing there. If a
+host regresses on host-offloaded MoE decode, evaluate `--moe-cache-mib`
+against the old measured numbers before considering a port back.
 
-**The reason for this revert is not recorded anywhere.** It is a known
-documentation gap. Whatever the cause, the revert must be re-applied after
-every upstream merge, otherwise the removed code returns and the behavior of
-the KV cache changes silently.
+## Deliberate upstream revert (now moot)
 
-## Rebase lineage, and why old commit ids are not ancestors
+`ac8c1c5` (2026-09-09) reverted upstream `cdfe700` "llama : add KV eviction
+telemetry, validation hardening, and a 15-case test suite". The reason for
+that revert was never recorded; it is a known documentation gap.
 
-`testing-t3` is a rebuilt line. The GitHub compare API reports
-`0d1078370...e93db8b` as diverged (319 ahead, 37 behind) and
-`1f846f8...e93db8b` as diverged (257 ahead, 42 behind). Older custom commits
-such as the draft pin `0d1078370` and the fit reserve `1f846f8` are therefore
-**not ancestors** of the pinned rev. That is expected after a rebuilt history
-and does not mean the changes are missing.
+**As of 2026-12-05 the telemetry code no longer exists upstream** (verified:
+no `attn_cache_evict_size`, no `tests/test-kv-evict.cpp` in upstream master),
+so there is nothing left to re-apply. The marker in
+`scripts/verify-custom-patches.sh` stays as a tripwire.
 
-The changes were verified at the pinned rev by reading the files rather than by
-ancestry:
+## Patch verification
 
-| patch | file | marker to grep |
-|---|---|---|
-| draft pin | `common/speculative.cpp` | `mparams.devices = pinned` |
-| RPC retry | `ggml/src/ggml-rpc/ggml-rpc.cpp` | `GGML_RPC_RETRY` |
-| fit reserve | `common/fit.cpp` | `reserving its file size` (comment says "fork (testing-rebase)") |
-| IPv6 transport | `ggml/src/ggml-rpc/transport.cpp` | `IPV6_V6ONLY` and `AF_UNSPEC` |
-| bracket endpoints | `ggml/src/ggml-rpc/ggml-rpc.cpp` | `bracketed IPv6` |
+`scripts/verify-custom-patches.sh` greps one marker per patch (46 markers).
+Run it after every upstream merge; it exits non-zero when a conflict
+resolution dropped part of a patch. Where upstream added its own matching
+text, the marker is a `check_min` (only a decrease fails).
 
 ## Resync procedure when upstream drifts
 
-1. Branch from `testing-t3` for the merge (the previous merge used the name
-   `t3-full`).
+1. Work on `testing-t3-resync` (or a branch off it; the 2026-12-05 merge used
+   `t3-unified` and fast-forwarded the pinned branch to it).
 2. `git fetch upstream` and merge `upstream/master`.
-3. Expect work in these areas: the ggml-backend-meta split-axis change, the
-   `is_dsv4` and `mirror_output` paths used by dflash and dspark, the
-   server-context fit refactor, `common/speculative.cpp` (keep both blocks),
-   and the KV eviction revert.
-4. Re-apply any of the five patches the merge dropped, using the markers above
-   to check.
-5. Re-apply the eviction revert.
-6. Build for Vulkan and RPC, deploy the server first and the workers second,
+3. Expect conflicts in: `ggml/src/ggml-backend-meta.cpp` (fork's meta plan
+   cache and the source-free-generator MIRRORED fix on top of upstream's
+   split-state rework), `src/llama-context.cpp` (fork's `sched_active` and
+   reserve estimates), `common/speculative.cpp` (keep both blocks),
+   `ggml/src/ggml-vulkan/ggml-vulkan.cpp` (fork's `is_k_quant` gate next to
+   upstream's new vendor heuristics), and the server files.
+4. `bash scripts/verify-custom-patches.sh` until every marker passes.
+5. Build for Vulkan and RPC, deploy the server first and the workers second,
    then verify the three-host layer split.
-7. Bump the nix pin in both `flake.nix` and `flake.lock`, keeping the GitHub URL
-   and the rev.
-8. Record the outcome in this file, including the real reason for the eviction
-   revert if we recover it.
+6. Bump the nix pin in both `flake.nix` and `flake.lock`, keeping the GitHub
+   URL and the rev.
+7. Record the outcome in this file.
+
+### Resync 2026-12-05
+
+Merged upstream 40bf3642b (327 commits since 8e23278c7) into the resync line
+as `t3-unified`. Five conflicted files, all resolved. One real merge fallout
+fixed: `build_attn_mha` lost its `kq_b` parameter and gained
+`bias`/`bias_idxs`/`v_mla`; the qwen35 chained-MTP call site was remapped.
+DFlash2 and the RPC async backend are upstream now; the expert cache and
+prefetch are retired in favour of upstream's moe cache. Verified locally:
+all 46 markers pass, and llama-server / llama-cli / ggml-rpc-server plus the
+fork tests (test-speculative-adaptive, test_telescope, test-arg-parser,
+test-alloc) build and pass on macOS (Metal + RPC). The Vulkan compile is
+validated on the cluster at deploy time.
 
 ## Open items and upstream work we are waiting on
 
 - **RPC mid-run reconnect.** A worker dropping during inference still aborts the
   process through `RPC_STATUS_ASSERT`. Our planned phase 2 (mark the worker
   dead, reconnect, re-register tensors, where the server dedupes re-uploads
-  with its tensor hash cache) is not implemented. Upstream has an RPC overhaul
-  open, 18626.
+  with its tensor hash cache) is not implemented. Upstream's RPC overhaul
+  #18626 is merged; re-check whether it covers mid-run reconnect before
+  building our own.
 - **KV in host RAM with MTP.** `--no-kv-offload` puts the KV cache in host RAM,
   but with MTP the draft KV is copied to VRAM on every draft step, which costs
   roughly 30 percent throughput. The upstream fix, PR 28117, is still open, so
