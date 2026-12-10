@@ -890,6 +890,9 @@ void llama_context::sched_shared_sync() {
 }
 
 void llama_context::sched_reserve() {
+    // the contexts that share the compute buffers must be done with them, before this context uses or grows them
+    sched_shared_sync();
+
     if (!sched_need_reserve) {
         return;
     }
@@ -898,8 +901,6 @@ void llama_context::sched_reserve() {
 
     LLAMA_LOG_INFO("%s: reserving ...\n", __func__);
 
-    // the reservation can grow the shared compute buffers
-    sched_shared_sync();
     synchronize();
 
     const int64_t t_start_us = ggml_time_us();
@@ -2169,9 +2170,6 @@ int llama_context::encode(const llama_batch_ext & batch_inp) {
         t_compute_start_us = ggml_time_us();
     }
 
-    // the contexts that share the compute buffers must be done with them
-    sched_shared_sync();
-
     sched_reserve();
 
     n_queued_tokens += n_tokens;
@@ -2502,9 +2500,6 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
 
     output_swaps.clear();
     embd_batch_idxs.clear();
-
-    // the contexts that share the compute buffers must be done with them
-    sched_shared_sync();
 
     sched_reserve();
 
