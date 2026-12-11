@@ -239,6 +239,9 @@ validated on the cluster at deploy time.
 | DavidAU MTP with draft-mtp | 524288 (draft accept 0.90) | 50 t/s at small context |
 | 7B instruct 1M, q8_0 | 1000000 | 65 t/s |
 | Ornith-1.5-35B-A3B | 262144 native | 74.6 t/s |
+| Qwen4-35B-A3B GSQ-RCO IQ3_XXS, no spec | 524288 (n_ctx_train 1M) | 232 t/s prompt, 67.1 t/s decode |
+| Qwen4-35B-A3B GSQ-RCO IQ3_XXS, draft-mtp | same | 91.0 t/s decode, accept 0.74 |
+| Qwen4-35B-A3B GSQ-RCO IQ3_XXS, DFlash2 | same | 120.7 t/s decode, accept 0.80 |
 | 27B distributed over three hosts | coherent | 22.1 t/s at small context |
 | 7B instruct 1M, q4_0 | incoherent (1 of 6 cases) | decode speed identical to q8_0 |
 
