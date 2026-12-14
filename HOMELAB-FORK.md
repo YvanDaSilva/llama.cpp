@@ -208,6 +208,36 @@ fork tests (test-speculative-adaptive, test_telescope, test-arg-parser,
 test-alloc) build and pass on macOS (Metal + RPC). The Vulkan compile is
 validated on the cluster at deploy time.
 
+### Resync 2026-12-14 (rebase onto upstream ca230f755e)
+
+Rebased the 31 fork commits onto upstream master `ca230f755e` (2026-12-14)
+and cherry-picked the unmerged PR 33830 series (`vulkan: add native fp8
+matmul support`, 29 commits after skipping its internal merge). Conflicts and
+resolutions:
+
+- `tests/CMakeLists.txt`: kept the fork's adaptive/telescope tests next to
+  upstream's `test-quantize-target` label change.
+- `ggml/src/ggml-cuda/ggml-cuda.cu`: upstream split the file; re-applied the
+  #33527 `hot-expert-cache.cuh` include and the three proc-address entries in
+  the new file.
+- `ggml/src/ggml-vulkan/ggml-vulkan.cpp` (IQ1/IQ2 int-dot pick): upstream
+  moved the sg_create_mmq lists into `create_mmq_int()`/`create_mmqid_int()`
+  lambdas; appended the IQ1/IQ2 types there and re-applied the shmem/LUT/b_sums
+  hunks.
+- `vulkan-shaders-gen.cpp`: kept the `mmq_iq` types next to upstream's
+  ungated condition.
+- PR 33830 conflicts: new upstream `ggml_vk_top_k_rows` functions sit next to
+  the PR's `ggml_vk_fp8_max_m_rows`; kept both. `fp8_dense_spec` vs `fp8_spec`
+  in the cm2 tile table: kept `fp8_spec` with the PR's MAX_BK medium tile.
+- Removed the ready-gate check from the command-buffer-reuse cleanup: upstream
+  removed ready gates in #34027.
+- `scripts/verify-custom-patches.sh`: `const_cast` count in llama-context.cpp
+  is 3 (upstream #34256 added one).
+
+Verified on neptune: full Vulkan build (llama-server, llama-cli,
+test-backend-ops) links; all 46 patch markers pass. Not yet deployed: nix pin
+still on the old rev.
+
 ## Open items and upstream work we are waiting on
 
 - **RPC mid-run reconnect.** A worker dropping during inference still aborts the
