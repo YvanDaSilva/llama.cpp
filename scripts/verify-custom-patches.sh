@@ -93,7 +93,7 @@ check ggml/src/ggml-cuda/allreduce.cu 'ggml_cuda_ar_kernel_slot' 4 'chunked allr
 check src/llama-ext.h 'llama_graph_reserve' 2 'graph reserve API'
 check src/llama-context.cpp 'LLAMA_SCHED_POOL|LLAMA_META_MIRROR_OUTPUT' 4 'sched pool + mirrored output'
 check src/llama-model.cpp 'LLAMA_META_MIRROR_OUTPUT' 2 'mirrored output head'
-check src/llama-context.cpp 'const_cast' 2 '-Wcast-qual fix'
+check src/llama-context.cpp 'const_cast' 3 '-Wcast-qual fix'
 check_min src/models/dflash.cpp 'DFLASH_SELECTOR' 2 'DFlash2 selector use sites (upstream #27816 merged)'
 check src/models/dflash2.cpp 'DFLASH_SELECTOR' 3 'DFlash2 selector tensors created'
 check src/models/qwen35.cpp 'build_attn_mha' 1 'qwen35 MTP graph'
