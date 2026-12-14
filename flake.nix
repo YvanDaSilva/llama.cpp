@@ -179,6 +179,63 @@
             checks = {
               inherit (config.packages) default vulkan;
             };
+
+            # Kernel profiling / tracing shell.  Homelab fork addition: the
+            # devShells above only carry the build inputs (cmake/compilers),
+            # this one adds the GPU tracing toolchain used to analyse the
+            # Vulkan and ROCm kernels on the homelab's AMD hosts.
+            devShells.profiling = pkgs.mkShell {
+              name = "llama-cpp-profiling";
+
+              packages =
+                with pkgs;
+                [
+                  # build the fork locally
+                  cmake
+                  ninja
+                  gnumake
+                  pkg-config
+
+                  # shader toolchain (Vulkan GLSL -> SPIR-V)
+                  shaderc # glslc
+                  glslang # glslangValidator
+                  spirv-tools # spirv-dis / spirv-val / spirv-opt
+                  vulkan-headers
+                  vulkan-loader
+
+                  # capture / inspect
+                  vulkan-tools # vulkaninfo
+                  vulkan-validation-layers
+                  renderdoc # frame capture, pipeline + shader state
+                  apitrace
+                  strace
+                  gdb
+                ]
+                ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+                  # Linux-only: perf counters and the AMD / ROCm tools
+                  linuxPackages.perf
+                  umr
+                  radeontop
+                  nvtop
+                  rocmPackages.rocprofiler
+                  rocmPackages.roctracer
+                  rocmPackages.rocm-smi
+                  rocmPackages.rocminfo
+                ];
+
+              shellHook = ''
+                echo "llama-cpp profiling shell (Vulkan + ROCm kernel tracing)"
+                echo "  in-tree Vulkan diagnostics (env vars read by ggml-vulkan):"
+                echo "    GGML_VK_PERF_LOGGER=1 [GGML_VK_PERF_LOGGER_FREQUENCY=1] [GGML_VK_PERF_LOGGER_CONCURRENT=1]"
+                echo "    GGML_VK_PIPELINE_STATS=...  GGML_VK_MEMORY_LOGGER=1  GGML_VK_SYNC_LOGGER=1"
+                echo "    GGML_VK_SERIALIZE_SUBMISSIONS=1  GGML_VK_DEBUG_MARKERS=1"
+                echo "    GGML_VK_DISABLE_<feature>=1  (A/B isolate kernels: MMVQ, FUSION, COOPMAT, ...)"
+                echo "  RADV: RADV_DEBUG=asm|shaders  (dumps the compiled shader assembly)"
+                echo "  build the per-op harness (test-backend-ops):"
+                echo "    cmake -B build -G Ninja -DGGML_VULKAN=ON -DLLAMA_BUILD_TESTS=ON"
+                echo "    cmake --build build --target test-backend-ops"
+              '';
+            };
           };
       };
 }
