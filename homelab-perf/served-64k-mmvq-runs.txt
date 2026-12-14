@@ -1,0 +1,8 @@
+== base
+{"timings":{"cache_n":0,"prompt_n":64891,"prompt_ms":25309.178,"prompt_per_token_ms":0.3900260128523216,"prompt_per_second":2563.9315508389877,"predicted_n":128,"predicted_ms":736.436,"predicted_per_token_ms":5.798708661417323,"predicted_per_second":172.45218864911547,"draft_n":105,"draft_n_accepted":91},"text":"1500. The quick brown fox jumps over the lazy dog while the river runs cold through the valley below the northern ridge,"}
+== mmvq
+{"timings":{"cache_n":0,"prompt_n":64891,"prompt_ms":25533.732,"prompt_per_token_ms":0.3934864927339693,"prompt_per_second":2541.3832964174608,"predicted_n":128,"predicted_ms":663.65,"predicted_per_token_ms":5.225590551181102,"predicted_per_second":191.36593083703758,"draft_n":95,"draft_n_accepted":95},"text":"100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}
+== mmvq2
+{"timings":{"cache_n":0,"prompt_n":64891,"prompt_ms":25438.553,"prompt_per_token_ms":0.39201974079610424,"prompt_per_second":2550.8919473525084,"predicted_n":128,"predicted_ms":594.869,"predicted_per_token_ms":4.684007874015748,"predicted_per_second":213.49238235645157,"draft_n":95,"draft_n_accepted":95},"text":"100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}
+== base2
+{"timings":{"cache_n":0,"prompt_n":64891,"prompt_ms":25502.04,"prompt_per_token_ms":0.392998104513723,"prompt_per_second":2544.5415347164385,"predicted_n":128,"predicted_ms":732.88,"predicted_per_token_ms":5.770708661417323,"predicted_per_second":173.2889422552123,"draft_n":105,"draft_n_accepted":91},"text":"1500. The quick brown fox jumps over the lazy dog while the river runs cold through the valley below the northern ridge,"}

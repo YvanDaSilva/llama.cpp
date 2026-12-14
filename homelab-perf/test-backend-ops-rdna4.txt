@@ -1,0 +1,49 @@
+# test-backend-ops perf — Radeon AI PRO R9700 (Vulkan1, RADV Mesa 26.3.1, Mesa/RDNA4)
+# built from fork orbit/kernel-profiling-shell (6711315) + test-backend-ops-shapes.diff
+# run with: GGML_VK_VISIBLE_DEVICES=1 ./test-backend-ops perf -o MUL_MAT -p ...
+# (production model unloaded before each run)
+
+## q8_0 MUL_MAT, type_b=f32, n=4 (Qwen4-35B-A3B-Unbound decode/verify shapes)
+MUL_MAT(type_a=q8_0,type_b=f32,m=12288,n=4,k=2048,...):   21371 runs -    47.65 us/run - 201.33 MFLOP/run - 4.23 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=8192,n=4,k=2048,...):    32078 runs -    31.50 us/run - 134.22 MFLOP/run - 4.26 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=2048,n=4,k=4096,...):    64113 runs -    15.72 us/run -  67.11 MFLOP/run - 4.27 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=248320,n=4,k=2048,...):    850 runs -  1183.14 us/run -   4.07 GFLOP/run - 3.44 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=4,k=2048,...):    344064 runs -     2.97 us/run -   8.39 MFLOP/run - 2.83 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=260,n=4,k=8192,...):    158463 runs -     6.42 us/run -  17.04 MFLOP/run - 2.66 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=2048,n=4,k=512,...):    319488 runs -     3.21 us/run -   8.39 MFLOP/run - 2.61 TFLOPS
+MUL_MAT(type_a=q8_0,type_b=f32,m=8192,n=4,k=256,...):    154986 runs -     6.65 us/run -  16.78 MFLOP/run - 2.52 TFLOPS
+
+## upstream built-in case (q8_0 n=4)
+MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,...):    8733 runs -   115.48 us/run - 469.76 MFLOP/run - 4.07 TFLOPS
+
+## MoE MUL_MAT_ID (our Qwen4-Unbound shapes: 256 experts, 8 used, n=4)
+MUL_MAT_ID(type_a=iq4_xs,type_b=f32,n_mats=256,n_used=8,b=0,m=512,n=4,k=2048,...):    59640 runs -    16.99 us/run -  67.11 MFLOP/run - 3.95 TFLOPS
+MUL_MAT_ID(type_a=iq4_xs,type_b=f32,n_mats=256,n_used=8,b=0,m=2048,n=4,k=512,...):    23856 runs -    43.98 us/run -  67.11 MFLOP/run - 1.53 TFLOPS
+
+## upstream qwen3-30b-a3b cases at n=4 (reference)
+MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048,...):    25844 runs -    39.46 us/run - 100.66 MFLOP/run - 2.55 TFLOPS
+MUL_MAT_ID(type_a=iq4_xs,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048,...):    36778 runs -    27.66 us/run - 100.66 MFLOP/run - 3.64 TFLOPS
+MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048,...):    22152 runs -    46.11 us/run - 117.44 MFLOP/run - 2.55 TFLOPS
+MUL_MAT_ID(type_a=iq4_xs,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048,...):    36636 runs -    27.39 us/run - 117.44 MFLOP/run - 4.29 TFLOPS
+
+## earlier control run on the iGPU (Vulkan0) — for contrast only (q8_0 m=4096 k=14336)
+MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,...):  2176.78 us/run - 53.95 GFLOPS (iGPU)
+
+## 2nd run (Dec 14): GGML_VK_FORCE_MMVQ / GGML_VK_DISABLE_MMVQ on R9700 (hot cache; n=4)
+
+### MUL_MAT q8_0 type_b=f32 n=4: default vs FORCE_MMVQ
+# shape (m,k)       default us / TF        FORCE_MMVQ us / TF
+  4096,14336        109.33 / 4.30           76.81 / 6.12
+  12288,2048         45.17 / 4.46           32.15 / 6.26
+  8192,2048          30.37 / 4.42           22.06 / 6.08
+  2048,4096          16.34 / 4.11           10.19 / 6.58
+  248320,2048      1167.72 / 3.48          975.06 / 4.17
+  512,2048            2.83 / 2.96            2.05 / 4.10
+  260,8192            6.67 / 2.55            4.19 / 4.06
+  2048,512            3.20 / 2.62            3.22 / 2.60
+  8192,256            6.64 / 2.53            5.86 / 2.87
+
+### MUL_MAT_ID iq4_xs n_mats=256 n_used=8 n=4: default vs FORCE_MMVQ vs DISABLE_MMVQ
+# shape (m,k)       default us / TF   FORCE us / TF   DISABLE us / TF
+  512,2048          17.11 / 3.92      18.79 / 3.57    21.48 / 3.12
+  2048,512          44.01 / 1.52      34.91 / 1.92    45.65 / 1.47

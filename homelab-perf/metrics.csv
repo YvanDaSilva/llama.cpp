@@ -1,0 +1,36 @@
+category,config,prompt_tokens,prefill_tok_s,decode_tok_s,draft,notes
+served,Unbound IQ4_XS single R9700 (Vulkan1) + table CPU + dflash2,64891,2666,169,91/105,64K prompt; baseline
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2,64891,2652,176,91/105,64K prompt repeat
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2,64891,2669,173,91/105,64K prompt repeat (post-revert check)
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2,421,1654,154,95/95,small prompt
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2 + load-mode none,64891,2675,171,91/105,no change
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2 + load-mode none,64891,2662,173,91/105,no change
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2 + load-mode none,421,1581,157,95/95,small prompt
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2 + kv-offload=0,64891,835,15,93/102,KV in host RAM; 11x slower decode
+served,Unbound IQ4_XS single R9700 + table CPU + dflash2 + kv-offload=0,421,657,18,95/95,KV in host RAM
+served,Unbound IQ4_XS both GPUs (Vulkan1,Vulkan2 ts 2:1) + table CPU,64891,2106,52,"91/105,2-GPU split; 3x slower"
+served,Unbound IQ4_XS both GPUs (Vulkan1,Vulkan2 ts 2:1) + table CPU,421,1244,63,"95/95,2-GPU split"
+served,Unbound IQ4_XS iGPU split (Vulkan0,Vulkan1, table GPU),64891,57-73,"8-12,,broken: Vulkan0=iGPU; prefill 57-73 t/s"
+served,Unbound IQ4_XS tiny prompt after first load (iGPU split),27,12.25,8.10,,probe: prompt eval 2204.58 ms/27 tok; eval 8.10 t/s
+served manual ub512 b8192 (ctx 65536 par 1),Unbound IQ4_XS + dflash2,64891,2559,128,91/105,control for ub test
+served manual ub2048 b16384 (ctx 65536 par 1),Unbound IQ4_XS + dflash2,64891,2790,154,91/105,+8-9% prefill vs ub512
+served manual ub2048 b16384 run2,Unbound IQ4_XS + dflash2,64891,2770,173,91/105,
+llama-bench Vulkan1 (IQ3_XXS GSQ-RCO no draft),-dev Vulkan1 -p 4096 -n 32 -b 8192 -ub 512 -ctk q8_0 -ctv q8_0,4096,3693,122.4,,4K
+llama-bench ROCm0 (IQ3_XXS GSQ-RCO no draft),-dev ROCm0 -p 4096 -n 32,4096,3000,77.4,,4K
+llama-bench Vulkan1 (IQ3_XXS GSQ-RCO no draft),-p 65536,65536,2509,105.0,,64K run1
+llama-bench Vulkan1 (IQ3_XXS GSQ-RCO no draft),-p 65536,65536,2510,122.8,,64K run2
+llama-bench ROCm0 (IQ3_XXS GSQ-RCO no draft),-p 65536,65536,2223,76.55,,64K run1
+llama-bench ROCm0 (IQ3_XXS GSQ-RCO no draft),-p 65536,65536,2222,76.57,,64K run2
+llama-bench Vulkan1 (IQ3_XXS GSQ-RCO no draft),-p 131072,131072,1971,115.5,,128K
+llama-bench ROCm0 (IQ3_XXS GSQ-RCO no draft),-p 131072,131072,1731,76.4,,128K
+llama-bench Vulkan1 (IQ3_XXS GSQ-RCO no draft),-p 524288,524288,1136,122.5,,512K
+llama-bench ROCm0 (IQ3_XXS GSQ-RCO no draft),-p 524288,524288,,,abort,SIGABRT core dumped mid-run
+llama-bench Vulkan1 cold (IQ3_XXS GSQ-RCO),drop_caches before run -p 4096,4096,1168,81.7,,cold page cache; converges to ~3650/122 warm
+"served 64K recheck (default, manual srv ctx 65536 par 1 b8192 ub512)",Unbound IQ4_XS + DFlash2 single R9700,64891,2563.93,172.45,91/105,run base; coherent output
+served 64K recheck (default),Unbound IQ4_XS + DFlash2 single R9700,64891,2544.54,173.29,91/105,run base2 (reversed order); coherent output
+served 64K FORCE_MMVQ,Unbound IQ4_XS + DFlash2 single R9700 + GGML_VK_FORCE_MMVQ=1,64891,2541.38,191.37,95/95,"run mmvq; OUTPUT GARBAGE (""1000000..."")"
+served 64K FORCE_MMVQ,Unbound IQ4_XS + DFlash2 single R9700 + GGML_VK_FORCE_MMVQ=1,64891,2550.89,213.49,95/95,"run mmvq2; OUTPUT GARBAGE (""1000000..."")"
+served 64K MTP test,Unbound IQ4_XS single R9700 + spec-type draft-mtp (no draft model),64891,2533.78,146.32,94/98,rejected: higher acc (96%) but +18% time/round
+"served 64K profile (GGML_VK_PERF_LOGGER=1, max_tokens=8)",Unbound IQ4_XS + DFlash2 single R9700,64891,2550.12,62.22,3/9,logger overhead; see prof64k-decoder-block.txt
+vr mem check ub 2048 (ctx 524288 par 2 no kv-unified),Unbound IQ4_XS + DFlash2 single R9700,,,,,"uses 34.04/34.21 GB VRAM, 165 MiB free"
+vr mem check ub 1024 (ctx 524288 par 2 --kv-unified),Unbound IQ4_XS + DFlash2 single R9700,,,,,"uses 33.57/34.21 GB VRAM, 643 MiB free"

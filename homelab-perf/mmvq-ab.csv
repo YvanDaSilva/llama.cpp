@@ -1,0 +1,29 @@
+kind,id_or_shape,config,value1,value2,draft,note
+mul_mat q8_0 n=4,m=4096 k=14336,default,109.33,4.30,,
+mul_mat q8_0 n=4,m=4096 k=14336,FORCE_MMVQ,76.81,6.12,,
+mul_mat q8_0 n=4,m=12288 k=2048,default,45.17,4.46,,
+mul_mat q8_0 n=4,m=12288 k=2048,FORCE_MMVQ,32.15,6.26,,
+mul_mat q8_0 n=4,m=8192 k=2048,default,30.37,4.42,,
+mul_mat q8_0 n=4,m=8192 k=2048,FORCE_MMVQ,22.06,6.08,,
+mul_mat q8_0 n=4,m=2048 k=4096,default,16.34,4.11,,
+mul_mat q8_0 n=4,m=2048 k=4096,FORCE_MMVQ,10.19,6.58,,
+mul_mat q8_0 n=4,m=248320 k=2048,default,1167.72,3.48,,cache-free ~540MB
+mul_mat q8_0 n=4,m=248320 k=2048,FORCE_MMVQ,975.06,4.17,,cache-free ~540MB
+mul_mat q8_0 n=4,m=512 k=2048,default,2.83,2.96,,
+mul_mat q8_0 n=4,m=512 k=2048,FORCE_MMVQ,2.05,4.10,,
+mul_mat q8_0 n=4,m=260 k=8192,default,6.67,2.55,,
+mul_mat q8_0 n=4,m=260 k=8192,FORCE_MMVQ,4.19,4.06,,
+mul_mat q8_0 n=4,m=2048 k=512,default,3.20,2.62,,
+mul_mat q8_0 n=4,m=2048 k=512,FORCE_MMVQ,3.22,2.60,,
+mul_mat q8_0 n=4,m=8192 k=256,default,6.64,2.53,,
+mul_mat q8_0 n=4,m=8192 k=256,FORCE_MMVQ,5.86,2.87,,
+mul_mat_id iq4_xs m=512 k=2048,default,17.11,3.92,,,
+mul_mat_id iq4_xs m=512 k=2048,FORCE_MMVQ,18.79,3.57,,,
+mul_mat_id iq4_xs m=512 k=2048,DISABLE_MMVQ,21.48,3.12,,,
+mul_mat_id iq4_xs m=2048 k=512,default,44.01,1.52,,,
+mul_mat_id iq4_xs m=2048 k=512,FORCE_MMVQ,34.91,1.92,,,
+mul_mat_id iq4_xs m=2048 k=512,DISABLE_MMVQ,45.65,1.47,,,
+served 64K,base,default,2563.93,172.45,91/105 draft,coherent output
+served 64K,base2,default,2544.54,173.29,91/105 draft,coherent output
+served 64K,mmvq,FORCE_MMVQ,2541.38,191.37,95/95 draft,OUTPUT GARBAGE
+served 64K,mmvq2,FORCE_MMVQ,2550.89,213.49,95/95 draft,OUTPUT GARBAGE
