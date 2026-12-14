@@ -15723,7 +15723,7 @@ void ggml_vk_compute_forward(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph
                               subctx->p == &cap->resources.cmd_pool;
             for (const auto & seq : subctx->seqs) {
                 for (const auto & submission : seq) {
-                    replayable = replayable && submission.signal_semaphores.empty() && submission.ready == nullptr;
+                    replayable = replayable && submission.signal_semaphores.empty();
                     for (const auto & sem : submission.wait_semaphores) {
                         replayable = replayable && ctx->device->async_use_transfer_queue && sem.s == ctx->transfer_semaphore.s;
                     }
