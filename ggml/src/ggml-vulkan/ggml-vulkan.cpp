@@ -9340,6 +9340,10 @@ vk_mul_mat_path ggml_vk_mul_mat_path(const ggml_backend_vk_context * ctx, const 
     if (dst->ne[2] == 1 && dst->ne[3] == 1 && oversized) {
         return VK_MUL_MAT_SPLIT_M;
     }
+    if (ggml_vk_can_use_fwht(ctx, src1, dst)) {
+        return VK_MUL_MAT_FWHT;
+    }
+    if (src0->type == GGML_TYPE_F16 && src1->type == GGML_TYPE_F32 && ggml_is_permuted(src0) && ggml_is_permuted(src1) && dst->ne[1] == 1 &&
         // detect 0213 permutation, and batch size of 1
         src0->nb[0] <= src0->nb[2] &&
         src0->nb[2] <= src0->nb[1] &&
