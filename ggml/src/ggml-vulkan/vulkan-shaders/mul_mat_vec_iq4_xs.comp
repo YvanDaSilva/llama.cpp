@@ -11,7 +11,7 @@ FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
 // dedicated iq4_xs mat-vec, mirrors mul_mat_vec_iq3_s.comp
 // one packed32 word per l, so the 6-bit subblock scale is hoisted to a single fma after register accumulation
 
-void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows) {
+void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32, const uint i, const uint num_blocks_per_row, const uint first_row, const uint num_rows, const uint row_stride) {
     const uint y_idx = i * QUANT_K + 32 * ib32;
 
     uint ibi = a_offset + first_row * num_blocks_per_row + i;
@@ -51,7 +51,7 @@ void calc_superblock(const uint a_offset, const uint b_offset, const uint ib32, 
             temp[j][n] = fma(dscale, sum[j], temp[j][n]);
         }
 
-        ibi += num_blocks_per_row;
+        ibi += row_stride * num_blocks_per_row;
     }
 }
 
@@ -74,8 +74,16 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
         }
     }
 
+    const uint row_groups = mmv_row_groups(num_blocks_per_row, blocks_per_wg, num_rows);
+    if (row_groups > 1) {
+        const uint rs = ix / num_blocks_per_row;
+        calc_superblock(a_offset, b_offset, itid, ix % num_blocks_per_row, num_blocks_per_row, first_row + rs, NUM_ROWS / row_groups, row_groups);
+        reduce_result_row_groups(temp, row_groups, rs, d_offset, first_row, tid);
+        return;
+    }
+
     [[unroll]] for (uint i = ix; i < num_blocks_per_row; i += blocks_per_wg)
-        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows);
+        calc_superblock(a_offset, b_offset, itid, i, num_blocks_per_row, first_row, num_rows, 1);
 
     reduce_result(temp, d_offset, first_row, num_rows, tid);
 }
